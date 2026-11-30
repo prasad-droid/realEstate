@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 
-define('HT_VERSION', '2.0.0');
+define('HT_VERSION', '3.0.0');
 define('HT_PATH', get_stylesheet_directory());
 define('HT_URI', get_stylesheet_directory_uri());
 
@@ -62,10 +62,14 @@ add_action('wp_footer', function () {
     (function(){
         var h = document.querySelector('.ht-site-header') || document.querySelector('.elementor-location-header');
         var f = document.querySelector('.ht-site-footer') || document.querySelector('.elementor-location-footer');
+        var b = document.body;
         if(h) h.classList.add('ht-site-header');
         if(f) f.classList.add('ht-site-footer');
+        if (b.classList.contains('page-id-7') || b.classList.contains('post-type-archive-property') || b.classList.contains('single-property')) {
+            b.classList.add('ht-header-overlay');
+        }
         if(!h) return;
-        var onScroll = function(){ h.classList.toggle('scrolled', window.scrollY > 20); };
+        var onScroll = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
         window.addEventListener('scroll', onScroll, {passive:true});
         onScroll();
     })();
@@ -155,8 +159,7 @@ add_shortcode("ht_property_title", function() {
         $id = $post ? $post->ID : 0;
     }
     if (!$id) return "";
-    return '<h1 class="ht-single-title" style="color:#FFFFFF;font-size:46px;line-height:1.1;margin:0;font-weight:800;">'.esc_html(get_the_title($id)).'</h1>'
-        .'<style>@media(max-width:767px){.ht-single-title{font-size:34px!important;}}</style>';
+    return '<h1 class="ht-single-title">'.esc_html(get_the_title($id)).'</h1>';
 });
 
 add_shortcode("ht_property_image", function() {
@@ -168,7 +171,7 @@ add_shortcode("ht_property_image", function() {
     if (!$id) return "";
     $url = get_the_post_thumbnail_url($id, "large");
     if (!$url) return "";
-    return '<img class="ht-single-image" src="'.esc_url($url).'" alt="'.esc_attr(get_the_title($id)).'" style="width:100%;height:auto;display:block;border-radius:16px;">';
+    return '<img class="ht-single-image" src="'.esc_url($url).'" alt="'.esc_attr(get_the_title($id)).'" loading="lazy">';
 });
 
 add_shortcode("ht_property_details", function() {
@@ -201,12 +204,12 @@ add_shortcode("ht_property_details", function() {
     ];
     $terms = get_the_terms($id,"property_status");
     if ($terms && !is_wp_error($terms)) $fields["Status"] = implode(", ", wp_list_pluck($terms,"name"));
-    $html = "<div style=\"display:grid;grid-template-columns:repeat(2,1fr);gap:14px;\">";
-    foreach ($fields as $k=>$v) {
+    $html = '<div class="ht-details-grid">';
+    foreach ($fields as $k => $v) {
         if (!$v) continue;
-        $html .= "<div style=\"background:#F2F7FB;border:1px solid #E8E8E8;border-radius:12px;padding:14px;\"><div style=\"font-size:12px;color:#707B88;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px;\">".esc_html($k)."</div><div style=\"color:#1C3164;font-weight:600;\">".esc_html($v)."</div></div>";
+        $html .= '<div class="ht-detail-card"><span>' . esc_html($k) . '</span><strong>' . esc_html($v) . '</strong></div>';
     }
-    $html .= "</div><style>@media(max-width:767px){.elementor-widget-shortcode div[style*=\"grid-template-columns:repeat(2,1fr)\"]{grid-template-columns:1fr!important;}}</style>";
+    $html .= '</div>';
     return $html;
 });
 
@@ -216,10 +219,10 @@ add_shortcode("ht_property_amenities", function() {
     $amenities = get_post_meta($id,"amenities",true);
     if (is_array($amenities)) $items = $amenities;
     else $items = array_filter(array_map("trim", preg_split("/\r\n|\n|,/", (string)$amenities)));
-    if (!$items) return "<p style=\"color:#707B88;\">Contact us for amenities details.</p>";
-    $html = "<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:12px;\">";
-    foreach ($items as $a) { $html .= "<div style=\"background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:12px 14px;color:#1C3164;font-weight:500;\">? ".esc_html($a)."</div>"; }
-    $html .= "</div><style>@media(max-width:767px){.elementor-widget-shortcode div[style*=\"grid-template-columns:repeat(3,1fr)\"]{grid-template-columns:1fr 1fr!important;}}</style>";
+    if (!$items) return '<p style="color:var(--ht-muted);">Contact us for amenities details.</p>';
+    $html = '<div class="ht-amenities-grid">';
+    foreach ($items as $a) { $html .= '<div class="ht-amenity">&#8226; ' . esc_html($a) . '</div>'; }
+    $html .= '</div>';
     return $html;
 });
 
@@ -238,9 +241,13 @@ add_shortcode("ht_property_gallery", function() {
     }
     $ids = array_values(array_unique(array_filter(array_map("intval",$ids))));
     if (!$ids) return "";
-    $html = "<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:12px;\">";
-    foreach ($ids as $gid) { $url = wp_get_attachment_image_url($gid,"large"); if(!$url) continue; $html .= "<img src=\"".esc_url($url)."\" style=\"width:100%;height:220px;object-fit:cover;border-radius:12px;\" loading=\"lazy\">"; }
-    $html .= "</div>";
+    $html = '<div class="ht-gallery-grid">';
+    foreach ($ids as $gid) {
+        $url = wp_get_attachment_image_url($gid, 'large');
+        if (!$url) continue;
+        $html .= '<img class="ht-gallery-img" src="' . esc_url($url) . '" alt="" loading="lazy">';
+    }
+    $html .= '</div>';
     return $html;
 });
 
@@ -431,3 +438,50 @@ add_action('wp_footer', function () {
     </script>
     <?php
 }, 100);
+
+/**
+ * Fabric curtain page preloader.
+ */
+add_action('wp_footer', function () {
+    if (is_admin()) return;
+    $logo = esc_url(content_url('/uploads/2026/11/ht-logo-white.png'));
+    ?>
+    <div class="ht-curtain" id="htCurtain" aria-hidden="true">
+        <div class="ht-curtain-panel ht-curtain-left"></div>
+        <div class="ht-curtain-panel ht-curtain-right"></div>
+        <div class="ht-curtain-brand">
+            <img src="<?php echo $logo; ?>" alt="Homestogether">
+            <span class="ht-curtain-rule"></span>
+        </div>
+    </div>
+    <script>
+    (function () {
+      var curtain = document.getElementById('htCurtain');
+      if (!curtain) return;
+      document.body.classList.add('ht-loading');
+
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function finish() {
+        curtain.classList.add('is-hidden');
+        document.body.classList.remove('ht-loading');
+      }
+      function openCurtain() {
+        if (curtain.classList.contains('is-opening')) return;
+        curtain.classList.add('is-opening');
+        window.setTimeout(finish, 900);
+      }
+      if (reduced) { finish(); return; }
+
+      var started = false;
+      function start() {
+        if (started) return;
+        started = true;
+        window.requestAnimationFrame(openCurtain);
+      }
+      if (document.readyState === 'complete') start();
+      else window.addEventListener('load', start);
+      window.setTimeout(start, 2500);
+    })();
+    </script>
+    <?php
+}, 101);
