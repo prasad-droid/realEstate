@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 
-define('HT_VERSION', '3.0.0');
+define('HT_VERSION', '3.2.0');
 define('HT_PATH', get_stylesheet_directory());
 define('HT_URI', get_stylesheet_directory_uri());
 
@@ -26,6 +26,11 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('hello-elementor', get_template_directory_uri() . '/style.min.css', [], $parent ? $parent->get('Version') : null);
     wp_enqueue_style('hometogether', get_stylesheet_uri(), ['hello-elementor'], HT_VERSION);
     wp_enqueue_style('ht-fonts', 'https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap', [], null);
+    wp_enqueue_script('ht-emi-calculator', get_stylesheet_directory_uri() . '/js/emi-calculator.js', [], HT_VERSION, true);
+    if (is_singular('property')) {
+        wp_enqueue_style('ht-property-landing', get_stylesheet_directory_uri() . '/css/property-landing.css', ['hometogether'], HT_VERSION);
+        wp_enqueue_script('ht-property-landing', get_stylesheet_directory_uri() . '/js/property-landing.js', [], HT_VERSION, true);
+    }
 }, 20);
 
 add_action('after_setup_theme', function () {
@@ -33,12 +38,67 @@ add_action('after_setup_theme', function () {
     add_theme_support('title-tag');
     register_nav_menus([
         'menu-1' => __('Primary Menu', 'hometogether'),
+        'desktop-menu' => __('Desktop Menu', 'hometogether'),
         'footer' => __('Footer Menu', 'hometogether'),
     ]);
     add_image_size('ht-card', 720, 480, true);
 });
 
 add_action('after_switch_theme', function () { flush_rewrite_rules(); });
+
+/**
+ * Auto-create Privacy Policy and Terms & Conditions pages on theme activation
+ * if they do not already exist. Uses the custom page templates.
+ */
+add_action('after_switch_theme', function () {
+    $pages = [
+        [
+            'title'       => 'Privacy Policy',
+            'slug'        => 'privacy-policy',
+            'template'    => 'page-privacy-policy.php',
+            'excerpt'     => 'Our privacy policy explaining how we collect, use, and protect your information.',
+        ],
+        [
+            'title'       => 'Terms and Conditions',
+            'slug'        => 'terms-conditions',
+            'template'    => 'page-terms-conditions.php',
+            'excerpt'     => 'Terms and conditions governing the use of our website and services.',
+        ],
+    ];
+
+    foreach ($pages as $page) {
+        $existing = get_page_by_path($page['slug']);
+        if ($existing) continue;
+
+        $page_id = wp_insert_post([
+            'post_title'   => $page['title'],
+            'post_name'    => $page['slug'],
+            'post_content' => '',
+            'post_excerpt' => $page['excerpt'],
+            'post_status'  => 'publish',
+            'post_type'    => 'page',
+            'post_author'  => 1,
+        ]);
+
+        if ($page_id && !is_wp_error($page_id)) {
+            update_post_meta($page_id, '_wp_page_template', $page['template']);
+        }
+    }
+}, 15);
+
+/**
+ * Force the dynamic property landing page for every published property.
+ * Elementor's Theme Builder also filters template_include; priority 99 wins.
+ */
+add_filter('template_include', function ($template) {
+    if (is_singular('property')) {
+        $landing = get_stylesheet_directory() . '/single-property.php';
+        if (file_exists($landing)) {
+            return $landing;
+        }
+    }
+    return $template;
+}, 99);
 
 add_action('wp_footer', function () {
     $wa_number = '918657467421';
@@ -60,7 +120,7 @@ add_action('wp_footer', function () {
     </div>
     <script>
     (function(){
-        var h = document.querySelector('.ht-site-header') || document.querySelector('.elementor-location-header');
+        var h = document.querySelector('.ht-site-header') || document.querySelector('.ht-header');
         var f = document.querySelector('.ht-site-footer') || document.querySelector('.elementor-location-footer');
         var b = document.body;
         if(h) h.classList.add('ht-site-header');
@@ -72,9 +132,56 @@ add_action('wp_footer', function () {
         var onScroll = function(){ h.classList.toggle('scrolled', window.scrollY > 24); };
         window.addEventListener('scroll', onScroll, {passive:true});
         onScroll();
+
+        /* ----- Mobile header: toggle offcanvas menu ----- */
+        var mobileHeader = document.querySelector('.ht-header-mobile');
+        if(!mobileHeader) return;
+        var toggle = mobileHeader.querySelector('.elementor-menu-toggle');
+        var nav = mobileHeader.querySelector('#htMobileNav');
+        var closeBtn = mobileHeader.querySelector('.ht-mobile-close');
+        var overlay = document.createElement('div');
+        overlay.className = 'ht-mobile-overlay';
+        document.body.appendChild(overlay);
+
+        function openMobileMenu() {
+            mobileHeader.classList.add('ht-mobile-menu-open');
+            nav.setAttribute('hidden', 'false');
+            nav.classList.add('open');
+            toggle.setAttribute('aria-expanded', 'true');
+            overlay.classList.add('open');
+            document.body.classList.add('ht-mobile-menu-open');
+        }
+        function closeMobileMenu() {
+            mobileHeader.classList.remove('ht-mobile-menu-open');
+            nav.setAttribute('hidden', 'true');
+            nav.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+            overlay.classList.remove('open');
+            document.body.classList.remove('ht-mobile-menu-open');
+        }
+        toggle.addEventListener('click', function(e){
+            e.preventDefault();
+            e.stopPropagation();
+            if(nav.classList.contains('open')) closeMobileMenu();
+            else openMobileMenu();
+        });
+        closeBtn.addEventListener('click', closeMobileMenu);
+        overlay.addEventListener('click', closeMobileMenu);
+        document.addEventListener('keydown', function(e){
+            if(e.key === 'Escape' && nav.classList.contains('open')) closeMobileMenu();
+        });
     })();
     </script>
     <?php
+});
+
+/**
+ * Output two separate headers: desktop+tablet and mobile-only.
+ * CSS media queries control which one is visible.
+ */
+add_action('wp_body_open', function () {
+    require_once HT_PATH . '/inc/header-desktop-tablet.php';
+    require_once HT_PATH . '/inc/header-mobile.php';
 });
 
 add_action('init', function () {
@@ -251,6 +358,140 @@ add_shortcode("ht_property_gallery", function() {
     return $html;
 });
 
+/**
+ * Featured / Premium property card sections (plain grid, no carousel).
+ * Usage: [ht_property_section type="featured"] or [ht_property_section type="premium"]
+ *
+ * Shows the first `initial` (default 6) properties, then reveals the rest in
+ * batches of `step` (default 6) via a "Load More" button.
+ *
+ * Filtering is strict: the "Show Apartment In" field must exactly match the
+ * section type. Properties set to "both" are excluded from both sections.
+ * The legacy "Featured Listing" true/false field is ignored here.
+ */
+add_shortcode("ht_property_section", function ($atts) {
+    $atts = shortcode_atts([
+        "type"     => "featured",
+        "heading"  => "",
+        "per_page" => -1,
+        "initial"  => 6,
+        "step"     => 6,
+    ], $atts, "ht_property_section");
+
+    $type = sanitize_key($atts["type"]);
+    if (!in_array($type, ["featured", "premium"], true)) {
+        $type = "featured";
+    }
+    $heading = $atts["heading"] ?: ($type === "premium" ? "Premium Properties" : "Featured Properties");
+    $limit = intval($atts["per_page"]);
+    if ($limit === 0) {
+        $limit = -1;
+    }
+    $initial = max(1, intval($atts["initial"]));
+    $step    = max(1, intval($atts["step"]));
+
+    $q = new WP_Query([
+        "post_type"      => "property",
+        "post_status"    => "publish",
+        "posts_per_page" => $limit,
+        "meta_query"     => [
+            [
+                "key"     => "apartment_display",
+                "value"   => $type,
+                "compare" => "=",
+            ],
+        ],
+        "orderby"        => "date",
+        "order"          => "DESC",
+    ]);
+
+    if (!$q->have_posts()) {
+        return "";
+    }
+
+    $total = (int) $q->post_count;
+
+    ob_start();
+    ?>
+    <section class="ht-property-section ht-property-section-<?php echo esc_attr($type); ?>" aria-label="<?php echo esc_attr($heading); ?>" data-ht-initial="<?php echo esc_attr($initial); ?>" data-ht-step="<?php echo esc_attr($step); ?>">
+        <div class="ht-property-wrap">
+            <div class="ht-property-head">
+                <h2 class="ht-property-title"><?php echo esc_html($heading); ?></h2>
+            </div>
+            <div class="ht-property-grid">
+                <?php $index = 0;
+                while ($q->have_posts()) : $q->the_post();
+                    $index++;
+                    $is_hidden = $index > $initial;
+                    $id = get_the_ID();
+                    $image = get_the_post_thumbnail_url($id, "ht-card");
+                    if (!$image) {
+                        $image = get_the_post_thumbnail_url($id, "large");
+                    }
+                    $developer = get_post_meta($id, "developer_name", true);
+                    $location = get_post_meta($id, "location", true);
+                    $price = get_post_meta($id, "price_display", true);
+                    $link = get_permalink($id);
+                ?>
+                <article class="ht-prop-card<?php echo $is_hidden ? ' ht-prop-card--hidden' : ''; ?>">
+                    <a class="ht-prop-card-link" href="<?php echo esc_url($link); ?>">
+                        <?php if ($image): ?>
+                            <img src="<?php echo esc_url($image); ?>" alt="<?php echo esc_attr(get_the_title($id)); ?>" loading="lazy">
+                        <?php endif; ?>
+                        <div class="ht-prop-card-body">
+                            <h3><?php echo esc_html(get_the_title($id)); ?></h3>
+                            <?php if ($developer): ?><p class="ht-prop-meta"><strong>Developer:</strong> <?php echo esc_html($developer); ?></p><?php endif; ?>
+                            <?php if ($location): ?><p class="ht-prop-meta"><strong>Location:</strong> <?php echo esc_html($location); ?></p><?php endif; ?>
+                            <?php if ($price): ?><p class="ht-prop-price"><?php echo esc_html($price); ?></p><?php endif; ?>
+                        </div>
+                    </a>
+                    <div class="ht-prop-card-actions">
+                        <a class="ht-btn ht-prop-details" href="<?php echo esc_url($link); ?>">More Details</a>
+                        <a class="ht-btn ht-prop-enquire" href="<?php echo esc_url(home_url("/contact-us/")); ?>">Enquire Now</a>
+                    </div>
+                </article>
+                <?php endwhile;
+                wp_reset_postdata(); ?>
+            </div>
+            <?php if ($total > $initial): ?>
+            <div class="ht-property-more-wrap">
+                <button type="button" class="ht-btn ht-property-load-more">Load More</button>
+            </div>
+            <?php endif; ?>
+        </div>
+    </section>
+    <?php
+    return ob_get_clean();
+});
+
+/**
+ * "Load More" behavior for [ht_property_section] grids.
+ * Reveals hidden cards in batches of the section's step size.
+ */
+add_action("wp_footer", function () {
+    ?>
+    <script>
+    (function () {
+      document.addEventListener("click", function (e) {
+        var btn = e.target.closest(".ht-property-load-more");
+        if (!btn) return;
+        var section = btn.closest(".ht-property-section");
+        if (!section) return;
+        var step = parseInt(section.getAttribute("data-ht-step"), 10) || 6;
+        var hidden = section.querySelectorAll(".ht-prop-card--hidden");
+        for (var i = 0; i < hidden.length && i < step; i++) {
+          hidden[i].classList.remove("ht-prop-card--hidden");
+        }
+        if (!section.querySelector(".ht-prop-card--hidden")) {
+          var wrap = btn.closest(".ht-property-more-wrap");
+          if (wrap) wrap.style.display = "none";
+        }
+      });
+    })();
+    </script>
+    <?php
+});
+
 add_action("wp_footer", function () {
     ?>
     <script>
@@ -294,6 +535,13 @@ add_action("wp_footer", function () {
               <div class="full"><label for="htLeadMsg">Requirement</label><textarea id="htLeadMsg" name="message" placeholder="Tell us what you are looking for..."></textarea></div>
             </div>
             <div style="margin-top:14px"><button type="submit" class="ht-lead-submit">Get Details</button></div>
+            <div style="margin-top:14px;padding-top:14px;border-top:1px dashed #E4E9EF;">
+              <p style="margin:0 0 10px;font-size:13px;color:#6B7A8C;text-align:center;">Prefer speaking with us directly? Choose an option:</p>
+              <div class="ht-lead-actions">
+                <a class="ht-btn ht-btn-primary ht-lead-action-btn" href="tel:+918657467421">Call Now</a>
+                <a class="ht-btn ht-btn-whatsapp ht-lead-action-btn" href="<?php echo esc_url('https://wa.me/918657467421?text=' . rawurlencode('Hi, I am interested in HomeTogether apartments. Please share details.')); ?>" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp</a>
+              </div>
+            </div>
             <p class="ht-lead-note">We respect your privacy. Your details are safe with us.</p>
           </form>
         </div>
@@ -328,6 +576,7 @@ add_action("wp_footer", function () {
       document.addEventListener("click", function(e){
         var a=e.target.closest("a");
         if(!a) return;
+        if(a.classList.contains("ht-prop-details")) return;
         var href=a.getAttribute("href")||"";
         if(href.indexOf("/property/")!==-1 || a.closest(".ht-property-card") || a.closest(".property-card")){
           e.preventDefault();
@@ -338,10 +587,8 @@ add_action("wp_footer", function () {
       }, true);
 
       var params=new URLSearchParams(window.location.search);
-      if(params.get("contact")==="success" || params.get("contact")==="invalid"){ openModal(window.location.pathname, ""); }
-      else if(!sessionStorage.getItem("htLeadShown")){
-        setTimeout(function(){ if(!modal.classList.contains("is-open")){ openModal("", ""); sessionStorage.setItem("htLeadShown","1"); } }, 2500);
-      }
+      var isPropertyLanding=document.body.classList.contains("single-property");
+      if(!isPropertyLanding && (params.get("contact")==="success" || params.get("contact")==="invalid")){ openModal(window.location.pathname, ""); }
     })();
     </script>
     <?php
@@ -355,6 +602,12 @@ add_action('wp_footer', function () {
     ?>
     <script>
     (function () {
+      /* The Elementor header has been replaced by two custom headers
+         (desktop+tablet and mobile). Skip the old offcanvas logic when
+         the Elementor location header is hidden. */
+      var elHeader = document.querySelector('.elementor-location-header');
+      if (elHeader && window.getComputedStyle(elHeader).display === 'none') return;
+
       var toggle = document.querySelector('.elementor-location-header .elementor-menu-toggle');
       var panel = document.querySelector('.elementor-location-header .elementor-nav-menu--dropdown');
       if (!toggle || !panel) return;

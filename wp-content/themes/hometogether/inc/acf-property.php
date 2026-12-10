@@ -9,6 +9,7 @@ add_action('acf/init', function () {
         'title' => 'Property Details',
         'fields' => [
             ['key'=>'field_ht_featured','label'=>'Featured Listing','name'=>'featured','type'=>'true_false','ui'=>1,'message'=>'Mark as featured'],
+            ['key'=>'field_ht_display_in','label'=>'Show Apartment In','name'=>'apartment_display','type'=>'select','ui'=>1,'choices'=>['featured'=>'Featured Apartment','premium'=>'Premium Apartment','both'=>'Both - Featured & Premium'],'default_value'=>'featured','instructions'=>'Choose where this apartment should appear on the homepage carousel sections.'],
             ['key'=>'field_ht_verified','label'=>'Verified Listing','name'=>'verified','type'=>'true_false','ui'=>1,'message'=>'Mark as verified'],
 
             ['key'=>'field_ht_developer','label'=>'Developer Name','name'=>'developer_name','type'=>'text','required'=>1,'instructions'=>'Shown on property cards and detail pages.'],
@@ -65,6 +66,56 @@ add_action('acf/init', function () {
             ['key'=>'field_ht_contact_type','label'=>'Contact Type','name'=>'contact_type','type'=>'select','choices'=>['Owner'=>'Owner','Agent'=>'Agent','Builder'=>'Builder'],'ui'=>1],
             ['key'=>'field_ht_whatsapp','label'=>'WhatsApp Number','name'=>'whatsapp_number','type'=>'text','instructions'=>'Digits with country code, e.g. 919876543210'],
             ['key'=>'field_ht_brochure','label'=>'Brochure / Floor Plan URL','name'=>'brochure_url','type'=>'url'],
+
+            /* -----------------------------------------------------------------
+             * Landing page fields
+             * ----------------------------------------------------------------- */
+            ['key'=>'field_ht_landing_tab','label'=>'Landing Page','type'=>'tab','placement'=>'top'],
+
+            ['key'=>'field_ht_landing_hero_image','label'=>'Landing Hero Image','name'=>'landing_hero_image','type'=>'image','return_format'=>'id','preview_size'=>'medium','instructions'=>'Wide banner image. Falls back to the featured image or first gallery image.'],
+            ['key'=>'field_ht_booking_status','label'=>'Booking Status','name'=>'booking_status','type'=>'text','default_value'=>'Booking Open','instructions'=>'e.g. Booking Open: Limited Time Only'],
+            ['key'=>'field_ht_rating_value','label'=>'Rating Value','name'=>'rating_value','type'=>'text','instructions'=>'e.g. 4.8. Leave blank to hide the rating.'],
+            ['key'=>'field_ht_review_count','label'=>'Review Count','name'=>'review_count','type'=>'number'],
+            ['key'=>'field_ht_rating_source','label'=>'Rating Source','name'=>'rating_source','type'=>'text','default_value'=>'Google'],
+
+            ['key'=>'field_ht_land_parcel','label'=>'Land Parcel','name'=>'land_parcel','type'=>'text','instructions'=>'e.g. 32 Acres'],
+            ['key'=>'field_ht_storeys','label'=>'Storeys / Floors','name'=>'storeys','type'=>'text','instructions'=>'e.g. G + 28 Storeys. Falls back to Total Floors.'],
+            ['key'=>'field_ht_possession_date','label'=>'Possession','name'=>'possession_date','type'=>'text','instructions'=>'e.g. Dec 2027 or RTMI. Falls back to the Property Status taxonomy.'],
+            ['key'=>'field_ht_payment_plan','label'=>'Payment Plan','name'=>'payment_plan','type'=>'text','instructions'=>'e.g. Pay 50% Now, Rest 50% on OC'],
+
+            ['key'=>'field_ht_landing_stats','label'=>'Hero Stats (optional)','name'=>'landing_stats','type'=>'repeater','layout'=>'table','button_label'=>'Add Stat','sub_fields'=>[
+                ['key'=>'field_ht_landing_stat_label','label'=>'Label','name'=>'label','type'=>'text'],
+                ['key'=>'field_ht_landing_stat_value','label'=>'Value','name'=>'value','type'=>'text'],
+            ]],
+
+            ['key'=>'field_ht_developer_about','label'=>'About Developer','name'=>'developer_about','type'=>'textarea','rows'=>5],
+            ['key'=>'field_ht_developer_established','label'=>'Developer Established','name'=>'developer_established','type'=>'text','instructions'=>'e.g. 1984'],
+            ['key'=>'field_ht_developer_delivered','label'=>'Developer Delivered Projects','name'=>'developer_delivered','type'=>'text','instructions'=>'e.g. 45+ Projects'],
+
+            ['key'=>'field_ht_connectivity','label'=>'Location Connectivity','name'=>'connectivity','type'=>'repeater','layout'=>'table','button_label'=>'Add Landmark','sub_fields'=>[
+                ['key'=>'field_ht_connectivity_place','label'=>'Landmark','name'=>'place','type'=>'text'],
+                ['key'=>'field_ht_connectivity_time','label'=>'Travel Time','name'=>'time','type'=>'text','instructions'=>'e.g. 10 mins'],
+            ]],
+            ['key'=>'field_ht_location_map_image','label'=>'Location Map Image','name'=>'location_map_image','type'=>'image','return_format'=>'id','preview_size'=>'medium'],
+
+            ['key'=>'field_ht_virtual_tour_url','label'=>'Virtual Tour URL','name'=>'virtual_tour_url','type'=>'url','instructions'=>'Matterport, YouTube, or any virtual tour link.'],
+            ['key'=>'field_ht_virtual_tour_image','label'=>'Virtual Tour Image','name'=>'virtual_tour_image','type'=>'image','return_format'=>'id','preview_size'=>'medium'],
+
+            ['key'=>'field_ht_rera_details','label'=>'RERA Details','name'=>'rera_details','type'=>'repeater','layout'=>'table','button_label'=>'Add RERA Registration','sub_fields'=>[
+                ['key'=>'field_ht_rera_label','label'=>'Label','name'=>'label','type'=>'text','instructions'=>'e.g. Phase 4'],
+                ['key'=>'field_ht_rera_number_detail','label'=>'RERA Number','name'=>'rera_number','type'=>'text'],
+                ['key'=>'field_ht_rera_qr','label'=>'QR Code','name'=>'qr_code','type'=>'image','return_format'=>'id','preview_size'=>'thumbnail'],
+            ]],
+
+            ['key'=>'field_ht_faqs','label'=>'FAQs','name'=>'faqs','type'=>'repeater','layout'=>'row','button_label'=>'Add FAQ','sub_fields'=>[
+                ['key'=>'field_ht_faq_question','label'=>'Question','name'=>'question','type'=>'text'],
+                ['key'=>'field_ht_faq_answer','label'=>'Answer','name'=>'answer','type'=>'textarea','rows'=>3],
+            ]],
+            ['key'=>'field_ht_landing_disclaimer','label'=>'Landing Disclaimer','name'=>'landing_disclaimer','type'=>'textarea','rows'=>4],
+            ['key'=>'field_ht_landing_amenities','label'=>'Amenities with Images (optional)','name'=>'landing_amenities','type'=>'repeater','layout'=>'table','button_label'=>'Add Amenity','sub_fields'=>[
+                ['key'=>'field_ht_landing_amenity_name','label'=>'Amenity','name'=>'amenity_name','type'=>'text'],
+                ['key'=>'field_ht_landing_amenity_image','label'=>'Image','name'=>'amenity_image','type'=>'image','return_format'=>'id','preview_size'=>'thumbnail'],
+            ]],
         ],
         'location' => [[['param'=>'post_type','operator'=>'==','value'=>'property']]],
         'show_in_rest' => 1,
