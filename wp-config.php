@@ -21,21 +21,21 @@
 
 // ** Database settings - You can get this info from your web host ** //
 /** The name of the database for WordPress */
-define( 'DB_NAME', 'realestate_wp' );
-
-/** Database username */
-define( 'DB_USER', 'root' );
-
-/** Database password */
-define( 'DB_PASSWORD', '' );
-
-// define( 'DB_NAME', 'u912243786_homestogether' );
+// define( 'DB_NAME', 'realestate_wp' );
 
 // /** Database username */
-// define( 'DB_USER', 'u912243786_root_homes' );
+// define( 'DB_USER', 'root' );
 
 // /** Database password */
-// define( 'DB_PASSWORD', 'HomesTogether@1' );
+// define( 'DB_PASSWORD', '' );
+
+define( 'DB_NAME', 'u912243786_homestogether' );
+
+/** Database username */
+define( 'DB_USER', 'u912243786_root_homes' );
+
+/** Database password */
+define( 'DB_PASSWORD', 'HomesTogether@1' );
 
 /** Database hostname */
 define( 'DB_HOST', 'localhost' );
