@@ -29,6 +29,14 @@ define( 'DB_USER', 'root' );
 /** Database password */
 define( 'DB_PASSWORD', '' );
 
+// define( 'DB_NAME', 'u912243786_homestogether' );
+
+// /** Database username */
+// define( 'DB_USER', 'u912243786_root_homes' );
+
+// /** Database password */
+// define( 'DB_PASSWORD', 'HomesTogether@1' );
+
 /** Database hostname */
 define( 'DB_HOST', 'localhost' );
 
@@ -72,6 +80,18 @@ $table_prefix = 'wp_';
 
 
 /* Add any custom values between this line and the "stop editing" line. */
+
+/** The URL where WordPress is installed. */
+$ht_host = isset( $_SERVER['HTTP_HOST'] ) ? strtolower( $_SERVER['HTTP_HOST'] ) : '';
+if ( $ht_host === '' || strpos( $ht_host, 'localhost' ) === 0 || strpos( $ht_host, '127.0.0.1' ) === 0 ) {
+	// Local development (XAMPP).
+	define( 'WP_HOME', 'http://localhost/realEstate' );
+	define( 'WP_SITEURL', 'http://localhost/realEstate' );
+} else {
+	// Production.
+	define( 'WP_HOME', 'https://homestogether.psmcodes.in' );
+	define( 'WP_SITEURL', 'https://homestogether.psmcodes.in' );
+}
 
 
 
